@@ -112,6 +112,14 @@ El workflow decodifica el keystore en `$RUNNER_TEMP`, fuera del repositorio, y l
 
 Guarda una copia de seguridad del keystore y sus contraseñas en un lugar seguro: si se pierden, las siguientes versiones no podrán firmarse con la misma clave.
 
+Huella SHA-256 del certificado de la firma fija actual:
+
+```text
+CE:30:86:09:A2:B4:C7:41:93:28:8C:F6:EE:13:C0:B7:96:D1:C0:FF:CD:3F:1A:59:C6:BD:AB:71:9A:2D:59:15
+```
+
+El paso «Comprobar permisos y firma del APK final» imprime la huella del APK descargado; debe coincidir con esta.
+
 ### Compilar en local (opcional)
 
 Solo si tienes JDK 17 y el SDK de Android:
