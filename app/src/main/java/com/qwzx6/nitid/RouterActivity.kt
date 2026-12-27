@@ -1,4 +1,4 @@
-package com.qwzx6.camaraabierta
+package com.qwzx6.nitid
 
 import android.content.Intent
 import android.os.Bundle

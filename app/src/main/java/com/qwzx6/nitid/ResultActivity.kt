@@ -1,4 +1,4 @@
-package com.qwzx6.camaraabierta
+package com.qwzx6.nitid
 
 import android.os.Bundle
 import android.os.Handler
@@ -6,14 +6,13 @@ import android.os.Looper
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.WindowCompat
 import androidx.core.view.isVisible
-import com.qwzx6.camaraabierta.databinding.ActivityResultBinding
+import com.qwzx6.nitid.databinding.ActivityResultBinding
 import java.util.Locale
 import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
 
 /**
- * Muestra la última foto guardada (de momento, el original).
- * Aquí es donde las fases 2 y 3 añadirán la comparación antes/después.
+ * Muestra la última foto guardada con zoom táctil (pellizcar, arrastrar y doble toque).
  */
 class ResultActivity : AppCompatActivity() {
 
@@ -40,6 +39,7 @@ class ResultActivity : AppCompatActivity() {
         if (path == null || uri == null) {
             binding.photoProgress.isVisible = false
             binding.photoPlaceholder.isVisible = true
+            binding.zoomHint.isVisible = false
             binding.savedText.setText(R.string.result_no_photo)
             binding.fileNameText.isVisible = false
             binding.metaText.isVisible = false
@@ -59,10 +59,13 @@ class ResultActivity : AppCompatActivity() {
                 if (bitmap != null) {
                     binding.photoView.setImageBitmap(bitmap)
                     binding.photoView.isVisible = true
+                    binding.photoView.resetZoom()
                     binding.photoPlaceholder.isVisible = false
+                    binding.zoomHint.isVisible = true
                 } else {
                     binding.photoView.isVisible = false
                     binding.photoPlaceholder.isVisible = true
+                    binding.zoomHint.isVisible = false
                 }
             }
         }

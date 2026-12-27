@@ -1,10 +1,10 @@
-package com.qwzx6.camaraabierta
+package com.qwzx6.nitid
 
 import android.content.Intent
 import android.os.Bundle
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.WindowCompat
-import com.qwzx6.camaraabierta.databinding.ActivityWelcomeBinding
+import com.qwzx6.nitid.databinding.ActivityWelcomeBinding
 
 class WelcomeActivity : AppCompatActivity() {
 

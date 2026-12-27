@@ -60,11 +60,11 @@ jobs:
           if [ "${{ steps.signing.outputs.has_keystore }}" = "true" ]; then
             ./gradlew --no-daemon --stacktrace assembleRelease
             APK="$(find app/build/outputs/apk/release -maxdepth 1 -name '*.apk' | head -n 1)"
-            cp "$APK" dist/camara-abierta.apk
+            cp "$APK" dist/nitid.apk
           else
             ./gradlew --no-daemon --stacktrace assembleDebug
             APK="$(find app/build/outputs/apk/debug -maxdepth 1 -name '*.apk' | head -n 1)"
-            cp "$APK" dist/camara-abierta-debug.apk
+            cp "$APK" dist/nitid-debug.apk
           fi
           ls -lh dist
 
@@ -74,7 +74,7 @@ jobs:
       - name: Subir APK como artifact
         uses: actions/upload-artifact@v7
         with:
-          name: camara-abierta-apk
+          name: nitid-apk
           path: dist/*.apk
           retention-days: 14
           if-no-files-found: error

@@ -1,4 +1,4 @@
-package com.qwzx6.camaraabierta
+package com.qwzx6.nitid
 
 import android.content.ContentValues
 import android.content.Context
@@ -11,14 +11,14 @@ import java.io.File
 import java.io.IOException
 
 /**
- * Guarda el JPEG en la galería pública del teléfono (Pictures/CamaraAbierta).
+ * Guarda el JPEG en la galería pública del teléfono (Pictures/Nitid).
  * - Android 10 o superior: MediaStore con RELATIVE_PATH e IS_PENDING (sin permisos de almacenamiento).
- * - Android 8 y 9: archivo directo en Pictures/CamaraAbierta + escaneo para la galería
+ * - Android 8 y 9: archivo directo en Pictures/Nitid + escaneo para la galería
  *   (requiere WRITE_EXTERNAL_STORAGE, concedido junto al de cámara).
  */
 object GallerySaver {
 
-    private const val ALBUM = "CamaraAbierta"
+    private const val ALBUM = "Nitid"
     private const val RELATIVE_PATH = "Pictures/$ALBUM"
 
     data class SavedPhoto(val uri: Uri, val displayPath: String, val fileName: String)

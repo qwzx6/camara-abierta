@@ -53,7 +53,7 @@
             android:paddingBottom="24dp">
 
             <TextView
-                style="@style/TextAppearance.CamaraAbierta.Section"
+                style="@style/TextAppearance.Nitid.Section"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="@string/settings_section_welcome" />
@@ -93,13 +93,13 @@
                     android:orientation="vertical">
 
                     <TextView
-                        style="@style/TextAppearance.CamaraAbierta.RowTitle"
+                        style="@style/TextAppearance.Nitid.RowTitle"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:text="@string/settings_welcome_title" />
 
                     <TextView
-                        style="@style/TextAppearance.CamaraAbierta.RowBody"
+                        style="@style/TextAppearance.Nitid.RowBody"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="2dp"
@@ -115,7 +115,7 @@
             </LinearLayout>
 
             <TextView
-                style="@style/TextAppearance.CamaraAbierta.Section"
+                style="@style/TextAppearance.Nitid.Section"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="26dp"
@@ -156,13 +156,13 @@
                         android:orientation="vertical">
 
                         <TextView
-                            style="@style/TextAppearance.CamaraAbierta.RowTitle"
+                            style="@style/TextAppearance.Nitid.RowTitle"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:text="@string/settings_privacy_internet_title" />
 
                         <TextView
-                            style="@style/TextAppearance.CamaraAbierta.RowBody"
+                            style="@style/TextAppearance.Nitid.RowBody"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
                             android:layout_marginTop="2dp"
@@ -198,13 +198,13 @@
                         android:orientation="vertical">
 
                         <TextView
-                            style="@style/TextAppearance.CamaraAbierta.RowTitle"
+                            style="@style/TextAppearance.Nitid.RowTitle"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:text="@string/settings_privacy_accounts_title" />
 
                         <TextView
-                            style="@style/TextAppearance.CamaraAbierta.RowBody"
+                            style="@style/TextAppearance.Nitid.RowBody"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
                             android:layout_marginTop="2dp"
@@ -240,13 +240,13 @@
                         android:orientation="vertical">
 
                         <TextView
-                            style="@style/TextAppearance.CamaraAbierta.RowTitle"
+                            style="@style/TextAppearance.Nitid.RowTitle"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:text="@string/settings_privacy_open_title" />
 
                         <TextView
-                            style="@style/TextAppearance.CamaraAbierta.RowBody"
+                            style="@style/TextAppearance.Nitid.RowBody"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
                             android:layout_marginTop="2dp"
@@ -256,7 +256,7 @@
             </LinearLayout>
 
             <TextView
-                style="@style/TextAppearance.CamaraAbierta.Section"
+                style="@style/TextAppearance.Nitid.Section"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="26dp"
@@ -292,13 +292,13 @@
                     android:orientation="vertical">
 
                     <TextView
-                        style="@style/TextAppearance.CamaraAbierta.RowTitle"
+                        style="@style/TextAppearance.Nitid.RowTitle"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:text="@string/settings_storage_title" />
 
                     <TextView
-                        style="@style/TextAppearance.CamaraAbierta.RowBody"
+                        style="@style/TextAppearance.Nitid.RowBody"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="2dp"
@@ -307,7 +307,7 @@
             </LinearLayout>
 
             <TextView
-                style="@style/TextAppearance.CamaraAbierta.Section"
+                style="@style/TextAppearance.Nitid.Section"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="26dp"
@@ -343,14 +343,14 @@
                     android:orientation="vertical">
 
                     <TextView
-                        style="@style/TextAppearance.CamaraAbierta.RowTitle"
+                        style="@style/TextAppearance.Nitid.RowTitle"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:text="@string/settings_about_title" />
 
                     <TextView
                         android:id="@+id/aboutBody"
-                        style="@style/TextAppearance.CamaraAbierta.RowBody"
+                        style="@style/TextAppearance.Nitid.RowBody"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="2dp" />

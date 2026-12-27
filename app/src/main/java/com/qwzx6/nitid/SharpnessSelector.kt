@@ -1,4 +1,4 @@
-package com.qwzx6.camaraabierta
+package com.qwzx6.nitid
 
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
@@ -6,7 +6,7 @@ import java.io.File
 
 /**
  * Elige el fotograma más nítido de la ráfaga (varianza del laplaciano sobre una copia pequeña).
- * Es solo una selección barata para la fase 1; la alineación y el promedio reales llegan con Rust.
+ * Es una selección barata previa al procesado de la ráfaga (alinear y promediar con Rust).
  */
 object SharpnessSelector {
 

@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">Cámara Abierta</string>
+    <string name="app_name">Nitid</string>
 
     <!-- Bienvenida -->
     <string name="welcome_title">La IA vive en tu teléfono</string>
@@ -10,7 +10,7 @@
     <string name="welcome_point_open_source">Código abierto</string>
     <string name="welcome_do_not_show">No volver a mostrar</string>
     <string name="welcome_start">Empezar</string>
-    <string name="cd_welcome_badge">Icono de brillo</string>
+    <string name="cd_welcome_badge">Logotipo de Nitid</string>
 
     <!-- Cámara -->
     <string name="cd_shutter">Hacer foto</string>
@@ -20,10 +20,17 @@
     <string name="cd_flash_off">Flash apagado. Tocar para encender</string>
     <string name="cd_thumbnail">Ver la última foto</string>
     <string name="capture_preparing">Preparando ráfaga…</string>
+    <string name="zoom_1x">1x</string>
+    <string name="zoom_2x">2x</string>
+    <string name="zoom_4x">4x</string>
+    <string name="cd_zoom_1x">Zoom 1x</string>
+    <string name="cd_zoom_2x">Zoom 2x</string>
+    <string name="cd_zoom_4x">Zoom 4x</string>
+    <string name="cd_preview">Vista previa de la cámara. Pellizca con dos dedos para ampliar.</string>
     <string name="capturing_progress">Capturando %1$d de %2$d</string>
     <string name="capture_failed">No se pudo guardar la foto. Inténtalo de nuevo.</string>
     <string name="permission_title">Se necesita la cámara</string>
-    <string name="permission_body">Cámara Abierta usa la cámara solo para hacer fotos. Nada sale de tu teléfono.</string>
+    <string name="permission_body">Nitid usa la cámara solo para hacer fotos. Nada sale de tu teléfono.</string>
     <string name="permission_allow">Permitir acceso</string>
     <string name="permission_open_settings">Abrir ajustes</string>
     <string name="camera_error_title">No se pudo abrir la cámara</string>
@@ -33,10 +40,11 @@
     <!-- Resultado -->
     <string name="result_title">Resultado</string>
     <string name="result_saved">Guardada en tu galería</string>
-    <string name="result_phase_note">Fase 1: se guarda el original. La mejora con Rust e IA local, y la comparación antes/después, llegan en las fases 2 y 3.</string>
+    <string name="result_phase_note">Próximamente: versión mejorada y comparación antes/después con el mismo zoom y posición.</string>
     <string name="result_continue">Seguir fotografiando</string>
     <string name="result_no_photo">Todavía no hay ninguna foto.</string>
-    <string name="cd_photo">Foto original guardada</string>
+    <string name="result_zoom_hint">Pellizca, arrastra o toca dos veces para ampliar</string>
+    <string name="cd_photo">Foto guardada. Pellizca o toca dos veces para ampliar.</string>
     <plurals name="result_meta">
         <item quantity="one">Original · %1$d foto · %2$s s</item>
         <item quantity="other">Original · %1$d fotos · %2$s s</item>
@@ -56,9 +64,9 @@
     <string name="settings_privacy_open_body">Licencia Apache 2.0. El código es público.</string>
     <string name="settings_section_storage">Almacenamiento</string>
     <string name="settings_storage_title">Solo en tu galería</string>
-    <string name="settings_storage_body">Las fotos se guardan en Pictures/CamaraAbierta. Puedes borrarlas desde tu galería.</string>
+    <string name="settings_storage_body">Las fotos se guardan en Pictures/Nitid. Puedes borrarlas desde tu galería.</string>
     <string name="settings_section_about">Acerca de</string>
-    <string name="settings_about_title">Cámara Abierta</string>
+    <string name="settings_about_title">Nitid</string>
     <string name="settings_about_body">Versión %1$s · Apache 2.0</string>
     <string name="cd_back">Volver</string>
 </resources>

@@ -1,4 +1,4 @@
-package com.qwzx6.camaraabierta
+package com.qwzx6.nitid
 
 import android.Manifest
 import android.content.Intent
@@ -10,32 +10,37 @@ import android.os.Handler
 import android.os.Looper
 import android.provider.Settings
 import android.util.Log
+import android.view.MotionEvent
+import android.view.ScaleGestureDetector
 import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
+import androidx.camera.core.Camera
 import androidx.camera.core.CameraSelector
 import androidx.camera.core.ImageCapture
 import androidx.camera.core.ImageCaptureException
 import androidx.camera.core.Preview
+import androidx.camera.core.ZoomState
 import androidx.camera.lifecycle.ProcessCameraProvider
 import androidx.core.content.ContextCompat
 import androidx.core.view.WindowCompat
 import androidx.core.view.isVisible
 import androidx.lifecycle.Lifecycle
-import com.qwzx6.camaraabierta.databinding.ActivityCameraBinding
+import androidx.lifecycle.Observer
+import com.qwzx6.nitid.databinding.ActivityCameraBinding
 import java.io.File
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
+import kotlin.math.abs
 
 /**
- * Pantalla de cámara: vista previa CameraX, botón de disparo y ráfaga en segundo plano.
+ * Pantalla de cámara: vista previa CameraX, zoom, botón de disparo y ráfaga en segundo plano.
  *
  * La ráfaga se captura en un hilo propio (nunca en el hilo de la interfaz) y la vista previa
- * sigue activa mientras tanto. La fase 1 guarda el fotograma más nítido como original;
- * las fases 2 y 3 añadirán el procesado en Rust y la mejora con IA.
+ * sigue activa mientras tanto. Se guarda el fotograma más nítido como original.
  */
 class CameraActivity : AppCompatActivity() {
 
@@ -48,12 +53,20 @@ class CameraActivity : AppCompatActivity() {
     private val mainHandler = Handler(Looper.getMainLooper())
 
     private var cameraProvider: ProcessCameraProvider? = null
+    private var camera: Camera? = null
     private var imageCapture: ImageCapture? = null
     private var lensFacing = CameraSelector.LENS_FACING_BACK
     private var flashOn = false
     private var capturing = false
     private var cameraStarting = false
     private var permissionRequested = false
+    private var zoomRatio = 1f
+
+    /** CameraX avisa aquí cada vez que cambia el zoom (botones o pellizco). */
+    private val zoomObserver = Observer<ZoomState> { state ->
+        zoomRatio = state.zoomRatio
+        updateZoomUi(state)
+    }
 
     private val permissionLauncher =
         registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {
@@ -89,9 +102,30 @@ class CameraActivity : AppCompatActivity() {
                 overridePendingTransition(android.R.anim.fade_in, android.R.anim.fade_out)
             }
         }
+        binding.zoom1x.setOnClickListener { onZoomButton(ZOOM_LEVELS[0]) }
+        binding.zoom2x.setOnClickListener { onZoomButton(ZOOM_LEVELS[1]) }
+        binding.zoom4x.setOnClickListener { onZoomButton(ZOOM_LEVELS[2]) }
+
+        // Pellizcar con dos dedos sobre la vista previa. El zoom se limita al máximo del teléfono.
+        val scaleDetector =
+            ScaleGestureDetector(this, object : ScaleGestureDetector.SimpleOnScaleGestureListener() {
+                override fun onScale(detector: ScaleGestureDetector): Boolean {
+                    if (capturing) return false
+                    val state = camera?.cameraInfo?.zoomState?.value ?: return false
+                    applyZoom(state.zoomRatio * detector.scaleFactor)
+                    return true
+                }
+            })
+        binding.previewView.setOnTouchListener { view, event ->
+            scaleDetector.onTouchEvent(event)
+            if (event.actionMasked == MotionEvent.ACTION_UP) view.performClick()
+            true
+        }
+
         binding.permissionButton.setOnClickListener { permissionLauncher.launch(requiredPermissions()) }
 
         updateFlashUi()
+        updateZoomUi()
         restoreThumbnail()
 
         if (hasPermissions()) {
@@ -144,7 +178,7 @@ class CameraActivity : AppCompatActivity() {
 
     private fun showPermissionPanel() {
         resetCaptureState()
-        imageCapture = null
+        releaseCamera()
         runCatching { cameraProvider?.unbindAll() }
         binding.cameraUi.isVisible = false
         binding.permissionPanel.isVisible = true
@@ -165,7 +199,7 @@ class CameraActivity : AppCompatActivity() {
     private fun showCameraError(t: Throwable) {
         Log.e(LOG_TAG, "Error de cámara", t)
         resetCaptureState()
-        imageCapture = null
+        releaseCamera()
         runCatching { cameraProvider?.unbindAll() }
         binding.cameraUi.isVisible = false
         binding.permissionPanel.isVisible = true
@@ -242,11 +276,62 @@ class CameraActivity : AppCompatActivity() {
 
         try {
             provider.unbindAll()
-            provider.bindToLifecycle(this, selector, preview, capture)
+            releaseCamera()
+            val bound = provider.bindToLifecycle(this, selector, preview, capture)
+            camera = bound
             imageCapture = capture
+            zoomRatio = 1f
+            bound.cameraInfo.zoomState.observe(this, zoomObserver)
+            applyZoom(1f)
             updateFlashUi()
         } catch (t: Throwable) {
             showCameraError(t)
+        }
+    }
+
+    private fun releaseCamera() {
+        camera?.cameraInfo?.zoomState?.removeObserver(zoomObserver)
+        camera = null
+        imageCapture = null
+    }
+
+    // ---------------------------------------------------------------- zoom
+
+    private fun onZoomButton(target: Float) {
+        if (capturing) return
+        applyZoom(target)
+    }
+
+    /** Aplica el zoom pedido sin pasar nunca del mínimo ni del máximo que admite la cámara. */
+    private fun applyZoom(target: Float) {
+        val bound = camera ?: return
+        val state = bound.cameraInfo.zoomState.value ?: return
+        val clamped = target.coerceIn(state.minZoomRatio, state.maxZoomRatio)
+        zoomRatio = clamped
+        bound.cameraControl.setZoomRatio(clamped)
+        updateZoomUi(state)
+    }
+
+    private fun updateZoomUi(state: ZoomState? = camera?.cameraInfo?.zoomState?.value) {
+        if (!::binding.isInitialized) return
+        val min = state?.minZoomRatio ?: 1f
+        val max = state?.maxZoomRatio ?: 1f
+        val current = state?.zoomRatio ?: zoomRatio
+        val buttons = listOf(
+            binding.zoom1x to ZOOM_LEVELS[0],
+            binding.zoom2x to ZOOM_LEVELS[1],
+            binding.zoom4x to ZOOM_LEVELS[2]
+        )
+        for ((button, target) in buttons) {
+            // Si el teléfono no llega a esa distancia, el botón queda desactivado.
+            val supported = state != null && target >= min - 0.001f && target <= max + 0.001f
+            button.isEnabled = supported && !capturing
+            button.alpha = when {
+                !supported -> 0.3f
+                capturing -> 0.45f
+                else -> 1f
+            }
+            button.isSelected = supported && abs(current - target) <= target * 0.06f
         }
     }
 
@@ -423,6 +508,7 @@ class CameraActivity : AppCompatActivity() {
         binding.settingsButton.isEnabled = enabled
         binding.shutterButton.alpha = if (enabled) 1f else 0.45f
         binding.switchCameraButton.alpha = if (enabled) 1f else 0.45f
+        updateZoomUi()
     }
 
     // ---------------------------------------------------------------- miniatura
@@ -446,5 +532,6 @@ class CameraActivity : AppCompatActivity() {
     private companion object {
         const val BURST_DIR = "burst"
         const val PREVIEW_NAME = "ultima_original.jpg"
+        val ZOOM_LEVELS = floatArrayOf(1f, 2f, 4f)
     }
 }

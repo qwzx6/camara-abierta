@@ -9,11 +9,11 @@ val releaseKeystorePath: String? = System.getenv("KEYSTORE_PATH")?.takeIf { it.i
 val hasReleaseKeystore: Boolean = releaseKeystorePath != null && file(releaseKeystorePath).exists()
 
 android {
-    namespace = "com.qwzx6.camaraabierta"
+    namespace = "com.qwzx6.nitid"
     compileSdk = 35
 
     defaultConfig {
-        applicationId = "com.qwzx6.camaraabierta"
+        applicationId = "com.qwzx6.nitid"
         minSdk = 26
         targetSdk = 35
         versionCode = 1

@@ -20,5 +20,5 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "CamaraAbierta"
+rootProject.name = "Nitid"
 include(":app")

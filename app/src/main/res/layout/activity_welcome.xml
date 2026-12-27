@@ -25,19 +25,14 @@
             android:paddingTop="44dp"
             android:paddingBottom="24dp">
 
-            <FrameLayout
-                android:layout_width="72dp"
-                android:layout_height="72dp"
-                android:background="@drawable/bg_badge">
-
-                <ImageView
-                    android:layout_width="34dp"
-                    android:layout_height="34dp"
-                    android:layout_gravity="center"
-                    android:contentDescription="@string/cd_welcome_badge"
-                    android:src="@drawable/ic_sparkles"
-                    app:tint="@color/on_accent" />
-            </FrameLayout>
+            <ImageView
+                android:layout_width="88dp"
+                android:layout_height="88dp"
+                android:background="@drawable/bg_logo_badge"
+                android:contentDescription="@string/cd_welcome_badge"
+                android:padding="16dp"
+                android:scaleType="fitCenter"
+                android:src="@drawable/ic_logo_symbol" />
 
             <TextView
                 android:layout_width="match_parent"
@@ -70,10 +65,10 @@
                     android:gravity="center_vertical"
                     android:orientation="horizontal">
 
-                    <FrameLayout style="@style/Widget.CamaraAbierta.IconTile">
+                    <FrameLayout style="@style/Widget.Nitid.IconTile">
 
                         <ImageView
-                            style="@style/Widget.CamaraAbierta.IconTileImage"
+                            style="@style/Widget.Nitid.IconTileImage"
                             android:src="@drawable/ic_wifi_off"
                             app:tint="@color/accent" />
                     </FrameLayout>
@@ -94,10 +89,10 @@
                     android:gravity="center_vertical"
                     android:orientation="horizontal">
 
-                    <FrameLayout style="@style/Widget.CamaraAbierta.IconTile">
+                    <FrameLayout style="@style/Widget.Nitid.IconTile">
 
                         <ImageView
-                            style="@style/Widget.CamaraAbierta.IconTileImage"
+                            style="@style/Widget.Nitid.IconTileImage"
                             android:src="@drawable/ic_user_x"
                             app:tint="@color/accent" />
                     </FrameLayout>
@@ -118,10 +113,10 @@
                     android:gravity="center_vertical"
                     android:orientation="horizontal">
 
-                    <FrameLayout style="@style/Widget.CamaraAbierta.IconTile">
+                    <FrameLayout style="@style/Widget.Nitid.IconTile">
 
                         <ImageView
-                            style="@style/Widget.CamaraAbierta.IconTileImage"
+                            style="@style/Widget.Nitid.IconTileImage"
                             android:src="@drawable/ic_code"
                             app:tint="@color/accent" />
                     </FrameLayout>
@@ -149,7 +144,7 @@
 
     <com.google.android.material.button.MaterialButton
         android:id="@+id/startButton"
-        style="@style/Widget.CamaraAbierta.Button"
+        style="@style/Widget.Nitid.Button"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="8dp"

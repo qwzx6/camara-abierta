@@ -1,4 +1,4 @@
-package com.qwzx6.camaraabierta
+package com.qwzx6.nitid
 
 import android.content.Context
 
@@ -33,7 +33,7 @@ class Prefs(context: Context) {
     val lastTotalMs: Long get() = sp.getLong(KEY_LAST_MS, 0L)
 
     private companion object {
-        const val NAME = "camara_abierta"
+        const val NAME = "nitid"
         const val KEY_SHOW_WELCOME = "show_welcome_on_start"
         const val KEY_LAST_URI = "last_uri"
         const val KEY_LAST_PREVIEW = "last_preview_path"

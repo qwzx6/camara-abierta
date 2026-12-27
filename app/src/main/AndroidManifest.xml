@@ -11,7 +11,7 @@
 
     <!-- Sin permiso INTERNET ni ningún permiso de red. -->
     <uses-permission android:name="android.permission.CAMERA" />
-    <!-- Solo Android 8 y 9 lo necesitan para guardar en Pictures/CamaraAbierta. -->
+    <!-- Solo Android 8 y 9 lo necesitan para guardar en Pictures/Nitid. -->
     <uses-permission
         android:name="android.permission.WRITE_EXTERNAL_STORAGE"
         android:maxSdkVersion="28" />
@@ -22,13 +22,13 @@
         android:label="@string/app_name"
         android:roundIcon="@mipmap/ic_launcher_round"
         android:supportsRtl="true"
-        android:theme="@style/Theme.CamaraAbierta">
+        android:theme="@style/Theme.Nitid">
 
         <activity
             android:name=".RouterActivity"
             android:exported="true"
             android:noHistory="true"
-            android:theme="@style/Theme.CamaraAbierta.Transparent">
+            android:theme="@style/Theme.Nitid.Transparent">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />

@@ -1,9 +1,9 @@
-package com.qwzx6.camaraabierta
+package com.qwzx6.nitid
 
 import android.os.SystemClock
 import android.util.Log
 
-internal const val LOG_TAG = "CamaraAbierta"
+internal const val LOG_TAG = "Nitid"
 
 /**
  * Medidor de tiempos por paso. Escribe una línea en logcat con el desglose en milisegundos.

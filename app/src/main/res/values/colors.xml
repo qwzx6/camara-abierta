@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Un solo color de acento; el resto son neutros del tema oscuro. -->
-    <color name="accent">#FFB547</color>
-    <color name="on_accent">#1A1206</color>
+    <!-- Un solo color de acento (turquesa del logotipo); el resto son neutros del tema oscuro. -->
+    <color name="accent">#3DDFD6</color>
+    <color name="on_accent">#06201D</color>
 
     <color name="bg">#0E0F11</color>
     <color name="surface">#17191C</color>
@@ -12,5 +12,6 @@
     <color name="text_primary">#ECEDEE</color>
     <color name="text_secondary">#9BA1A6</color>
 
-    <color name="ic_launcher_background">#0E0F11</color>
+    <!-- Fondo muestreado del logotipo para que la capa foreground se funda con él. -->
+    <color name="ic_launcher_background">#0C0F13</color>
 </resources>

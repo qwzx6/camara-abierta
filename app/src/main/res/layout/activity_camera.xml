@@ -10,6 +10,7 @@
         android:id="@+id/previewView"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
+        android:contentDescription="@string/cd_preview"
         app:scaleType="fillCenter" />
 
     <LinearLayout
@@ -76,13 +77,43 @@
             android:visibility="invisible" />
 
         <LinearLayout
+            android:id="@+id/zoomBar"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="center_horizontal"
+            android:layout_marginBottom="10dp"
+            android:background="@drawable/bg_zoom_clip"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:padding="4dp">
+
+            <TextView
+                android:id="@+id/zoom1x"
+                style="@style/Widget.Nitid.ZoomButton"
+                android:contentDescription="@string/cd_zoom_1x"
+                android:text="@string/zoom_1x" />
+
+            <TextView
+                android:id="@+id/zoom2x"
+                style="@style/Widget.Nitid.ZoomButton"
+                android:contentDescription="@string/cd_zoom_2x"
+                android:text="@string/zoom_2x" />
+
+            <TextView
+                android:id="@+id/zoom4x"
+                style="@style/Widget.Nitid.ZoomButton"
+                android:contentDescription="@string/cd_zoom_4x"
+                android:text="@string/zoom_4x" />
+        </LinearLayout>
+
+        <LinearLayout
             android:id="@+id/bottomBar"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:gravity="center_vertical"
             android:orientation="horizontal"
             android:paddingStart="20dp"
-            android:paddingTop="12dp"
+            android:paddingTop="4dp"
             android:paddingEnd="20dp"
             android:paddingBottom="28dp">
 
@@ -101,7 +132,7 @@
                     android:layout_height="match_parent"
                     android:background="@drawable/bg_thumbnail"
                     android:scaleType="centerCrop"
-                    app:shapeAppearanceOverlay="@style/ShapeAppearance.CamaraAbierta.Thumbnail" />
+                    app:shapeAppearanceOverlay="@style/ShapeAppearance.Nitid.Thumbnail" />
             </FrameLayout>
 
             <Space
@@ -187,7 +218,7 @@
 
         <com.google.android.material.button.MaterialButton
             android:id="@+id/permissionButton"
-            style="@style/Widget.CamaraAbierta.Button"
+            style="@style/Widget.Nitid.Button"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginTop="28dp"
