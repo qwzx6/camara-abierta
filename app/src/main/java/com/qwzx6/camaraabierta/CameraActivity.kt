@@ -52,6 +52,7 @@ class CameraActivity : AppCompatActivity() {
     private var lensFacing = CameraSelector.LENS_FACING_BACK
     private var flashOn = false
     private var capturing = false
+    private var cameraStarting = false
     private var permissionRequested = false
 
     private val permissionLauncher =
@@ -109,6 +110,9 @@ class CameraActivity : AppCompatActivity() {
         if (hasPermissions()) {
             showCameraUi()
             startCameraIfNeeded()
+        } else {
+            // Por si el permiso se revocó desde Ajustes mientras la app estaba en segundo plano.
+            showPermissionPanel()
         }
     }
 
@@ -199,8 +203,11 @@ class CameraActivity : AppCompatActivity() {
     }
 
     private fun initCamera() {
+        if (cameraStarting) return
+        cameraStarting = true
         val future = ProcessCameraProvider.getInstance(this)
         future.addListener({
+            cameraStarting = false
             if (isDestroyed || isFinishing) return@addListener
             try {
                 cameraProvider = future.get()
