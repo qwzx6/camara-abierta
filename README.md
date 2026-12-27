@@ -56,7 +56,7 @@ Notas:
 
 - Si antes instalaste una compilación de depuración (debug) y ahora instalas la de publicación (o al contrario), desinstala primero la anterior: las firmas son distintas.
 - Para compilar en local hacen falta JDK 17 y el SDK de Android: `./gradlew assembleDebug`.
-- El certificado de la firma de publicación tiene esta huella SHA-256: `CE:30:86:09:A2:B4:C7:41:93:28:8C:F6:EE:13:C0:B7:96:D1:C0:FF:CD:3F:1A:59:C6:BD:AB:71:9A:2D:59:15`.
+- El certificado de la firma de publicación tiene esta huella SHA-256: `5E:D0:9E:AB:19:B1:8C:A6:99:51:AC:A1:83:DC:CD:F4:79:71:B7:81:4C:B7:F8:6E:A6:DE:39:29:86:87:5E:E5`.
 
 ## Tecnologías
 
