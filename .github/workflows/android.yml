@@ -18,7 +18,7 @@ jobs:
   build:
     name: Compilar APK
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 45
     steps:
       - name: Descargar código
         uses: actions/checkout@v7
@@ -33,6 +33,59 @@ jobs:
         uses: gradle/actions/setup-gradle@v6
         with:
           cache-read-only: ${{ github.ref != 'refs/heads/main' }}
+
+      - name: Configurar Rust con destinos Android
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-linux-android, armv7-linux-androideabi
+
+      - name: Caché de Cargo
+        uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: rust
+
+      - name: Instalar cargo-ndk
+        uses: taiki-e/install-action@v2
+        with:
+          tool: cargo-ndk
+
+      - name: Localizar el NDK de Android
+        run: |
+          set -euo pipefail
+          NDK=""
+          for candidate in "${ANDROID_NDK_HOME:-}" "${ANDROID_NDK_LATEST_HOME:-}" "${ANDROID_NDK_ROOT:-}"; do
+            if [ -n "$candidate" ] && [ -d "$candidate" ]; then NDK="$candidate"; break; fi
+          done
+          if [ -z "$NDK" ]; then
+            BASE="${ANDROID_SDK_ROOT:-${ANDROID_HOME:-}}"
+            NDK="$(find "$BASE/ndk" -maxdepth 1 -mindepth 1 -type d 2>/dev/null | sort -V | tail -n 1 || true)"
+          fi
+          if [ -z "$NDK" ] || [ ! -d "$NDK" ]; then
+            echo "ERROR: no se encontró el NDK de Android" >&2
+            exit 1
+          fi
+          echo "ANDROID_NDK_HOME=$NDK" >> "$GITHUB_ENV"
+          echo "ANDROID_NDK_ROOT=$NDK" >> "$GITHUB_ENV"
+          echo "NDK: $NDK"
+
+      - name: Pruebas del procesado en Rust
+        working-directory: rust
+        run: cargo test --release -- --nocapture
+
+      - name: Compilar la biblioteca nativa (arm64-v8a y armeabi-v7a)
+        working-directory: rust
+        run: cargo ndk -t arm64-v8a -t armeabi-v7a -o ../app/src/main/jniLibs build --release
+
+      - name: Comprobar bibliotecas nativas generadas
+        run: |
+          set -euo pipefail
+          for abi in arm64-v8a armeabi-v7a; do
+            test -s "app/src/main/jniLibs/$abi/libnitid_core.so" || {
+              echo "ERROR: falta la biblioteca para $abi" >&2
+              exit 1
+            }
+            ls -lh "app/src/main/jniLibs/$abi/libnitid_core.so"
+          done
 
       - name: Decodificar el keystore de firma
         id: signing
@@ -68,7 +121,7 @@ jobs:
           fi
           ls -lh dist
 
-      - name: Comprobar permisos y firma del APK final
+      - name: Comprobar permisos, firma y bibliotecas del APK final
         run: bash scripts/check-apk-permissions.sh dist/*.apk
 
       - name: Subir APK como artifact

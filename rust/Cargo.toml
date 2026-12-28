@@ -1,0 +1,28 @@
+[package]
+name = "nitid_core"
+version = "0.1.0"
+edition = "2021"
+description = "Procesado de ráfagas de Nitid: alinear, promediar, balance de blancos, contraste local y nitidez"
+license = "Apache-2.0"
+publish = false
+
+[lib]
+name = "nitid_core"
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+# Decodificador JPEG en Rust puro. La característica "rayon" usa el pool de hilos
+# que configuramos con un núcleo menos para no bloquear la cámara.
+jpeg-decoder = "0.3.1"
+jpeg-encoder = "0.6.1"
+rayon = "1.10"
+
+[target.'cfg(target_os = "android")'.dependencies]
+# Puente JNI. Solo se compila para Android; las pruebas en el ordenador no lo necesitan.
+jni = { version = "0.21", default-features = false }
+
+[profile.release]
+opt-level = 3
+lto = true
+codegen-units = 1
+strip = "debuginfo"

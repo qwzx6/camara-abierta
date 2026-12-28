@@ -15,6 +15,8 @@ import java.io.IOException
  * - Android 10 o superior: MediaStore con RELATIVE_PATH e IS_PENDING (sin permisos de almacenamiento).
  * - Android 8 y 9: archivo directo en Pictures/Nitid + escaneo para la galería
  *   (requiere WRITE_EXTERNAL_STORAGE, concedido junto al de cámara).
+ *
+ * Si la escritura falla, no deja archivos a medias en la galería.
  */
 object GallerySaver {
 
@@ -54,8 +56,14 @@ object GallerySaver {
             val dir = File(pictures, ALBUM)
             if (!dir.exists() && !dir.mkdirs()) throw IOException("No se pudo crear la carpeta de fotos")
             val destination = File(dir, fileName)
-            source.inputStream().use { input ->
-                destination.outputStream().use { output -> input.copyTo(output) }
+            try {
+                source.inputStream().use { input ->
+                    destination.outputStream().use { output -> input.copyTo(output) }
+                }
+            } catch (t: Throwable) {
+                // Si la copia falla a medias, se borra para no dejar un archivo roto en la galería.
+                runCatching { if (destination.exists()) destination.delete() }
+                throw t
             }
             MediaScannerConnection.scanFile(
                 context.applicationContext,

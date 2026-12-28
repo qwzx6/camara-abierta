@@ -16,8 +16,13 @@ android {
         applicationId = "com.qwzx6.nitid"
         minSdk = 26
         targetSdk = 35
-        versionCode = 1
-        versionName = "0.1.0"
+        versionCode = 2
+        versionName = "0.2.0"
+
+        ndk {
+            // Solo las dos arquitecturas para las que se compila libnitid_core.so.
+            abiFilters += listOf("arm64-v8a", "armeabi-v7a")
+        }
     }
 
     signingConfigs {
@@ -74,4 +79,7 @@ dependencies {
     implementation("androidx.camera:camera-camera2:$cameraxVersion")
     implementation("androidx.camera:camera-lifecycle:$cameraxVersion")
     implementation("androidx.camera:camera-view:$cameraxVersion")
+
+    // Lectura de la orientación EXIF para mostrar original y mejorada en la misma posición.
+    implementation("androidx.exifinterface:exifinterface:1.3.7")
 }

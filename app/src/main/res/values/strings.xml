@@ -3,8 +3,8 @@
     <string name="app_name">Nitid</string>
 
     <!-- Bienvenida -->
-    <string name="welcome_title">La IA vive en tu teléfono</string>
-    <string name="welcome_body">No guardamos, recopilamos ni usamos tus datos. Tus fotos se procesan aquí y se guardan solo en tu galería.</string>
+    <string name="welcome_title">La mejora vive en tu teléfono</string>
+    <string name="welcome_body">Sin inteligencia artificial y sin salir del teléfono: Nitid alinea y promedia la ráfaga, ajusta el color y realza el detalle con procesado propio. No guardamos, recopilamos ni usamos tus datos; tus fotos se guardan solo en tu galería.</string>
     <string name="welcome_point_internet">Sin internet</string>
     <string name="welcome_point_accounts">Sin cuentas</string>
     <string name="welcome_point_open_source">Código abierto</string>
@@ -20,6 +20,7 @@
     <string name="cd_flash_off">Flash apagado. Tocar para encender</string>
     <string name="cd_thumbnail">Ver la última foto</string>
     <string name="capture_preparing">Preparando ráfaga…</string>
+    <string name="capture_improving">Mejorando la foto…</string>
     <string name="zoom_1x">1x</string>
     <string name="zoom_2x">2x</string>
     <string name="zoom_4x">4x</string>
@@ -40,21 +41,39 @@
     <!-- Resultado -->
     <string name="result_title">Resultado</string>
     <string name="result_saved">Guardada en tu galería</string>
-    <string name="result_phase_note">Próximamente: versión mejorada y comparación antes/después con el mismo zoom y posición.</string>
     <string name="result_continue">Seguir fotografiando</string>
     <string name="result_no_photo">Todavía no hay ninguna foto.</string>
-    <string name="result_zoom_hint">Pellizca, arrastra o toca dos veces para ampliar</string>
+    <string name="result_before">Antes</string>
+    <string name="result_after">Después</string>
+    <string name="result_zoom_hint">Pellizca, arrastra o toca dos veces para ampliar. El zoom y la posición se conservan al cambiar entre Antes y Después.</string>
     <string name="cd_photo">Foto guardada. Pellizca o toca dos veces para ampliar.</string>
     <plurals name="result_meta">
-        <item quantity="one">Original · %1$d foto · %2$s s</item>
-        <item quantity="other">Original · %1$d fotos · %2$s s</item>
+        <item quantity="one">Ráfaga de %1$d foto · %2$s s</item>
+        <item quantity="other">Ráfaga de %1$d fotos · %2$s s</item>
     </plurals>
+    <string name="result_files_title">ARCHIVOS GUARDADOS</string>
+    <string name="result_original_label">Original (sin cambios)</string>
+    <string name="result_improved_label">Mejorada con el procesado de Nitid</string>
+    <string name="result_timing_title">TIEMPOS DEL PROCESADO</string>
+    <string name="result_timing_total">Total del procesado: %1$s ms</string>
+    <string name="result_timing_noise">Ruido estimado: %1$s antes · %2$s después</string>
+    <string name="result_error_title">No se pudo mejorar la foto</string>
+    <string name="result_error_original">Se guardó solo la original, sin modificar. No se creó ninguna foto mejorada.</string>
+    <string name="result_error_default">El procesado no terminó correctamente.</string>
+    <string name="result_error_improved_missing">No se pudo abrir la foto mejorada guardada. Se muestra solo la original.</string>
+    <string name="result_step_decode_ref">Decodificar la original</string>
+    <string name="result_step_align">Alinear la ráfaga</string>
+    <string name="result_step_average">Promediar (quitar ruido)</string>
+    <string name="result_step_white_balance">Balance de blancos</string>
+    <string name="result_step_local_contrast">Contraste local</string>
+    <string name="result_step_sharpen">Nitidez suave</string>
+    <string name="result_step_encode">Codificar el JPEG</string>
 
     <!-- Ajustes -->
     <string name="settings_title">Ajustes</string>
     <string name="settings_section_welcome">Bienvenida</string>
     <string name="settings_welcome_title">Ver la bienvenida</string>
-    <string name="settings_welcome_subtitle">La IA vive en tu teléfono</string>
+    <string name="settings_welcome_subtitle">La mejora vive en tu teléfono</string>
     <string name="settings_section_privacy">Privacidad</string>
     <string name="settings_privacy_internet_title">Sin internet</string>
     <string name="settings_privacy_internet_body">La app no pide permiso de red. El APK final se comprueba en cada compilación.</string>
@@ -64,7 +83,7 @@
     <string name="settings_privacy_open_body">Licencia Apache 2.0. El código es público.</string>
     <string name="settings_section_storage">Almacenamiento</string>
     <string name="settings_storage_title">Solo en tu galería</string>
-    <string name="settings_storage_body">Las fotos se guardan en Pictures/Nitid. Puedes borrarlas desde tu galería.</string>
+    <string name="settings_storage_body">Las fotos se guardan en Pictures/Nitid: la original y, si el procesado termina bien, también la mejorada como archivo aparte. Puedes borrarlas desde tu galería.</string>
     <string name="settings_section_about">Acerca de</string>
     <string name="settings_about_title">Nitid</string>
     <string name="settings_about_body">Versión %1$s · Apache 2.0</string>

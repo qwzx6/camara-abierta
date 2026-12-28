@@ -48,5 +48,16 @@ if [ -x "$APKSIGNER" ]; then
   "$APKSIGNER" verify --print-certs "$APK" | sed -n '1,12p'
 fi
 
+echo "--- Bibliotecas nativas del procesado ---"
+LIBS="$(unzip -l "$APK" | awk '{print $4}' | grep -E '^lib/[^/]+/libnitid_core\.so$' || true)"
+echo "$LIBS"
+for abi in arm64-v8a armeabi-v7a; do
+  if ! echo "$LIBS" | grep -qx "lib/$abi/libnitid_core.so"; then
+    echo "ERROR: el APK no incluye libnitid_core.so para $abi." >&2
+    exit 1
+  fi
+done
+echo "OK: el APK incluye libnitid_core.so para arm64-v8a y armeabi-v7a."
+
 echo "--- Resumen del paquete ---"
 "$AAPT2" dump badging "$APK" | grep -E "^(package|sdkVersion|targetSdkVersion|application-label|launchable-activity):" || true

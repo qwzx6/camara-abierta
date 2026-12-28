@@ -2,6 +2,9 @@
 .gradle/
 build/
 app/build/
+# Bibliotecas nativas generadas por cargo-ndk y salida de Rust
+app/src/main/jniLibs/
+rust/target/
 local.properties
 captures/
 .externalNativeBuild/

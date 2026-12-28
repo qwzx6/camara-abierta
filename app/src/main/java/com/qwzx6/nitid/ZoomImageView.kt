@@ -1,7 +1,9 @@
 package com.qwzx6.nitid
 
 import android.content.Context
+import android.graphics.Bitmap
 import android.graphics.Matrix
+import android.graphics.drawable.BitmapDrawable
 import android.graphics.drawable.Drawable
 import android.util.AttributeSet
 import android.view.GestureDetector
@@ -16,9 +18,9 @@ import androidx.appcompat.widget.AppCompatImageView
  * - Arrastrar con un dedo para mover la zona ampliada.
  * - Tocar dos veces para acercar alrededor del punto tocado o volver a la vista completa.
  *
- * La imagen siempre aparece primero entera y centrada, sin deformarse. Si en el futuro se
- * muestran dos fotos (antes/después), ambas pueden usar esta misma vista con el mismo zoom y
- * la misma posición.
+ * La imagen siempre aparece primero entera y centrada, sin deformarse. Para la comparación
+ * antes/después se reutiliza la misma vista y [setImageBitmapKeepingView] cambia la imagen
+ * conservando exactamente el zoom y el punto de la foto que se está mirando.
  */
 class ZoomImageView @JvmOverloads constructor(
     context: Context,
@@ -87,6 +89,38 @@ class ZoomImageView @JvmOverloads constructor(
     override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) {
         super.onSizeChanged(w, h, oldw, oldh)
         resetZoom()
+    }
+
+    /**
+     * Cambia la imagen mostrada (por ejemplo, de la original a la mejorada) sin mover el zoom
+     * ni el encuadre: se conserva el mismo punto de la foto en el centro de la vista y el mismo
+     * factor de ampliación, aunque los dos mapas de bits tengan distinto tamaño en píxeles.
+     */
+    fun setImageBitmapKeepingView(bitmap: Bitmap) {
+        val next = BitmapDrawable(resources, bitmap)
+        val current = drawable
+        if (current == null || baseScale <= 0f || width == 0 || height == 0 ||
+            current.intrinsicWidth <= 0 || current.intrinsicHeight <= 0
+        ) {
+            super.setImageDrawable(next)
+            resetZoom()
+            return
+        }
+
+        val scale = baseScale * zoom
+        // Punto de la imagen (entre 0 y 1) que está en el centro de la vista.
+        val u = ((width / 2f - offsetX) / (current.intrinsicWidth * scale)).coerceIn(0f, 1f)
+        val v = ((height / 2f - offsetY) / (current.intrinsicHeight * scale)).coerceIn(0f, 1f)
+
+        super.setImageDrawable(next)
+        baseScale = minOf(
+            width.toFloat() / next.intrinsicWidth,
+            height.toFloat() / next.intrinsicHeight
+        )
+        val newScale = baseScale * zoom
+        offsetX = width / 2f - u * next.intrinsicWidth * newScale
+        offsetY = height / 2f - v * next.intrinsicHeight * newScale
+        clampAndApply()
     }
 
     override fun onTouchEvent(event: MotionEvent): Boolean {

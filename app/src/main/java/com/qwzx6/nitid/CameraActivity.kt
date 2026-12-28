@@ -431,11 +431,19 @@ class CameraActivity : AppCompatActivity() {
             })
         } catch (t: Throwable) {
             Log.e(LOG_TAG, "Excepción al capturar el fotograma $index", t)
-            finishBurst(dir, files, timer)
+            // Aunque el fallo ocurra en el hilo principal, el cierre de la ráfaga y el
+            // procesado siempre se ejecutan en segundo plano.
+            cameraExecutor.execute { finishBurst(dir, files, timer) }
         }
     }
 
-    /** Se ejecuta en [cameraExecutor] (o en el hilo principal si la primera captura falla al instante). */
+    /**
+     * Cierra la ráfaga: elige el fotograma más nítido, guarda la original y, sin bloquear la
+     * interfaz, procesa la ráfaga con Rust y guarda la mejorada como archivo aparte.
+     *
+     * Si el procesado falla, nunca se guarda la original haciéndola pasar por mejorada: se
+     * elimina cualquier salida incompleta, se guarda el error y la pantalla de resultado lo dice.
+     */
     private fun finishBurst(dir: File, files: List<File>, timer: StepTimer) {
         if (files.isEmpty()) {
             timer.log("sin_fotogramas")
@@ -447,28 +455,117 @@ class CameraActivity : AppCompatActivity() {
             timer.mark("seleccion")
 
             val takenAt = System.currentTimeMillis()
-            val fileName = "IMG_" + SimpleDateFormat("yyyyMMdd_HHmmss", Locale.US).format(Date(takenAt)) + ".jpg"
-            val saved = GallerySaver.saveJpeg(applicationContext, best, takenAt, fileName)
-            timer.mark("guardar")
+            val stamp = SimpleDateFormat("yyyyMMdd_HHmmss", Locale.US).format(Date(takenAt))
 
+            // 1) Guardar siempre la original, intacta y a resolución completa.
+            val originalName = "IMG_$stamp.jpg"
+            val saved = GallerySaver.saveJpeg(applicationContext, best, takenAt, originalName)
+            timer.mark("guardar_original")
+
+            // 2) Copia de la referencia para la vista previa y para el procesado.
             val previewFile = File(dir, PREVIEW_NAME)
             if (best != previewFile) {
                 if (previewFile.exists()) previewFile.delete()
                 if (!best.renameTo(previewFile)) best.copyTo(previewFile, overwrite = true)
             }
-            files.forEach { f -> if (f != best && f.exists()) f.delete() }
-            if (best != previewFile && best.exists()) best.delete()
             timer.mark("vista_previa")
+
+            // 3) Ráfaga ordenada: la referencia (el fotograma más nítido) primero.
+            val ordered = ArrayList<File>(files.size)
+            ordered.add(previewFile)
+            files.forEach { f -> if (f != best && f.exists()) ordered.add(f) }
+
+            mainHandler.post {
+                if (!isDestroyed && capturing) {
+                    binding.statusText.setText(R.string.capture_improving)
+                    binding.statusText.isVisible = true
+                }
+            }
+
+            // 4) Procesado en Rust. Cualquier fallo deja estado de error, nunca una mejora falsa.
+            val improvedFile = File(dir, IMPROVED_NAME)
+            if (improvedFile.exists()) improvedFile.delete()
+
+            var improvedUri: String? = null
+            var improvedDisplay: String? = null
+            var improvedPreviewPath: String? = null
+            var improvedStatus = Prefs.STATUS_ERROR
+            var processingError: String? = null
+            var steps: List<NativeProcessor.Step> = emptyList()
+            var processingMs = 0L
+            var processingAttempts = 0
+            var noiseBefore = 0.0
+            var noiseAfter = 0.0
+
+            try {
+                val enhancement = PhotoEnhancer.enhance(applicationContext, ordered, improvedFile)
+                timer.mark("mejora")
+                steps = enhancement.steps
+                processingMs = enhancement.totalMs
+                processingAttempts = enhancement.attempts
+                noiseBefore = enhancement.noiseBefore
+                noiseAfter = enhancement.noiseAfter
+
+                val enhanced = enhancement.output
+                if (enhancement.ok && enhanced != null && enhanced.exists() && enhanced.length() > 0L) {
+                    try {
+                        // 5) La mejorada se guarda como archivo distinto de la original.
+                        val improvedName = "IMG_${stamp}_nitid.jpg"
+                        val savedImproved = GallerySaver.saveJpeg(applicationContext, enhanced, takenAt, improvedName)
+                        timer.mark("guardar_mejorada")
+                        improvedUri = savedImproved.uri.toString()
+                        improvedDisplay = savedImproved.displayPath
+                        improvedPreviewPath = enhanced.absolutePath
+                        improvedStatus = Prefs.STATUS_OK
+                    } catch (t: Throwable) {
+                        Log.e(LOG_TAG, "No se pudo guardar la foto mejorada", t)
+                        processingError = "No se pudo guardar la foto mejorada en la galería."
+                        improvedStatus = Prefs.STATUS_ERROR
+                        if (enhanced.exists()) enhanced.delete()
+                        improvedUri = null
+                        improvedDisplay = null
+                        improvedPreviewPath = null
+                    }
+                } else {
+                    processingError = enhancement.errorMessage ?: "No se pudo mejorar la foto."
+                    improvedStatus = Prefs.STATUS_ERROR
+                    if (improvedFile.exists()) improvedFile.delete()
+                }
+            } catch (t: Throwable) {
+                Log.e(LOG_TAG, "Fallo inesperado al mejorar la foto", t)
+                processingError = "El procesado falló de forma inesperada."
+                improvedStatus = Prefs.STATUS_ERROR
+                if (improvedFile.exists()) improvedFile.delete()
+            }
+
+            // 6) Limpiar los fotogramas temporales (se conservan las copias de vista previa).
+            files.forEach { f -> if (f != previewFile && f.exists()) f.delete() }
+            if (best != previewFile && best.exists()) best.delete()
+            timer.mark("limpieza")
 
             val totalMs = timer.totalMs()
             val framesCaptured = files.size
-            timer.log("fotogramas=$framesCaptured archivo=${saved.fileName}")
+            timer.log(
+                "fotogramas=$framesCaptured original=${saved.fileName} " +
+                    "mejorada=${improvedDisplay ?: "ninguna"} estado=$improvedStatus " +
+                    "intentos=$processingAttempts ruido=${"%.2f".format(Locale.US, noiseBefore)}->${"%.2f".format(Locale.US, noiseAfter)}"
+            )
             prefs.saveLastResult(
-                saved.uri.toString(),
-                previewFile.absolutePath,
-                saved.displayPath,
-                framesCaptured,
-                totalMs
+                uri = saved.uri.toString(),
+                previewPath = previewFile.absolutePath,
+                displayPath = saved.displayPath,
+                frames = framesCaptured,
+                totalMs = totalMs,
+                improvedUri = improvedUri,
+                improvedPreviewPath = improvedPreviewPath,
+                improvedDisplayPath = improvedDisplay,
+                processingStatus = improvedStatus,
+                processingError = processingError,
+                steps = steps,
+                processingMs = processingMs,
+                processingAttempts = processingAttempts,
+                noiseBefore = noiseBefore,
+                noiseAfter = noiseAfter
             )
             mainHandler.post { if (!isDestroyed) onBurstSaved() }
         } catch (t: Throwable) {
@@ -532,6 +629,7 @@ class CameraActivity : AppCompatActivity() {
     private companion object {
         const val BURST_DIR = "burst"
         const val PREVIEW_NAME = "ultima_original.jpg"
+        const val IMPROVED_NAME = "ultima_mejorada.jpg"
         val ZOOM_LEVELS = floatArrayOf(1f, 2f, 4f)
     }
 }
