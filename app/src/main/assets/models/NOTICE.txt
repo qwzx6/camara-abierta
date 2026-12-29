@@ -1,0 +1,17 @@
+Modelo de IA local de Nitid: zerodce_512.tflite
+================================================
+
+Archivo: zerodce_512.tflite (336156 bytes)
+SHA-256: 5DF29EA762D9A287C80D83365D55F32B6435738F04DE1FEF2E17510990AE63D1
+
+Origen: https://huggingface.co/mlboydaisuke/zero-dce-litert
+Revision: bebd79ce198baea5a9df22bc6c2ff5820dc6ab65
+
+Zero-DCE (Zero-Reference Deep Curve Estimation for Low-Light Image Enhancement)
+Guo et al., CVPR 2020, https://github.com/Li-Chongyi/Zero-DCE
+Copyright (c) the Zero-DCE authors.
+Licencia: Apache License 2.0, https://www.apache.org/licenses/LICENSE-2.0
+
+El archivo incluido es la conversion oficial a LiteRT/TFLite en precision FP32
+del modelo Zero-DCE (DCE-Net de 7 capas). Nitid lo ejecuta en el propio telefono
+con LiteRT, sin conexion de red, y aplica su resultado de forma adaptativa.

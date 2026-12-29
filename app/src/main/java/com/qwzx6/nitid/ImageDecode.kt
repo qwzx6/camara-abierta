@@ -48,6 +48,42 @@ object ImageDecode {
         }
     }
 
+    /**
+     * Igual que [decode], pero garantiza que el lado mayor del mapa de bits no supera
+     * [maxDimension]. Se usa antes de aplicar la IA para acotar la memoria.
+     */
+    fun decodeBounded(path: String, maxDimension: Int): Bitmap? {
+        return try {
+            val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+            BitmapFactory.decodeFile(path, bounds)
+            val width = bounds.outWidth
+            val height = bounds.outHeight
+            if (width <= 0 || height <= 0) return null
+
+            var sample = 1
+            while (max(width, height) / sample > maxDimension) sample *= 2
+
+            var result: Bitmap? = null
+            var attempt = 0
+            while (attempt < 3 && result == null) {
+                try {
+                    val options = BitmapFactory.Options().apply {
+                        inSampleSize = sample
+                        inPreferredConfig = Bitmap.Config.ARGB_8888
+                    }
+                    result = BitmapFactory.decodeFile(path, options)
+                } catch (oom: OutOfMemoryError) {
+                    sample *= 2
+                }
+                attempt++
+            }
+            val decoded = result ?: return null
+            applyExifOrientation(path, decoded)
+        } catch (t: Throwable) {
+            null
+        }
+    }
+
     /** Gira o refleja el mapa de bits según la etiqueta EXIF de orientación. */
     private fun applyExifOrientation(path: String, bitmap: Bitmap): Bitmap {
         return try {

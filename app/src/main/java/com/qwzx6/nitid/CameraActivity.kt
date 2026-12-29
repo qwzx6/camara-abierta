@@ -60,12 +60,12 @@ class CameraActivity : AppCompatActivity() {
     private var capturing = false
     private var cameraStarting = false
     private var permissionRequested = false
-    private var zoomRatio = 1f
+    private var requestedZoom = 1f
+    private var pendingDigitalZoom = 1f
 
     /** CameraX avisa aquí cada vez que cambia el zoom (botones o pellizco). */
-    private val zoomObserver = Observer<ZoomState> { state ->
-        zoomRatio = state.zoomRatio
-        updateZoomUi(state)
+    private val zoomObserver = Observer<ZoomState> { _ ->
+        updateZoomUi()
     }
 
     private val permissionLauncher =
@@ -105,14 +105,15 @@ class CameraActivity : AppCompatActivity() {
         binding.zoom1x.setOnClickListener { onZoomButton(ZOOM_LEVELS[0]) }
         binding.zoom2x.setOnClickListener { onZoomButton(ZOOM_LEVELS[1]) }
         binding.zoom4x.setOnClickListener { onZoomButton(ZOOM_LEVELS[2]) }
+        binding.zoom8x.setOnClickListener { onZoomButton(ZOOM_LEVELS[3]) }
 
-        // Pellizcar con dos dedos sobre la vista previa. El zoom se limita al máximo del teléfono.
+        // Pellizcar con dos dedos sobre la vista previa: hasta 8x, con zoom digital si la cámara no llega.
         val scaleDetector =
             ScaleGestureDetector(this, object : ScaleGestureDetector.SimpleOnScaleGestureListener() {
                 override fun onScale(detector: ScaleGestureDetector): Boolean {
                     if (capturing) return false
-                    val state = camera?.cameraInfo?.zoomState?.value ?: return false
-                    applyZoom(state.zoomRatio * detector.scaleFactor)
+                    if (camera?.cameraInfo?.zoomState?.value == null) return false
+                    applyZoom(requestedZoom * detector.scaleFactor)
                     return true
                 }
             })
@@ -280,7 +281,7 @@ class CameraActivity : AppCompatActivity() {
             val bound = provider.bindToLifecycle(this, selector, preview, capture)
             camera = bound
             imageCapture = capture
-            zoomRatio = 1f
+            requestedZoom = 1f
             bound.cameraInfo.zoomState.observe(this, zoomObserver)
             applyZoom(1f)
             updateFlashUi()
@@ -302,29 +303,34 @@ class CameraActivity : AppCompatActivity() {
         applyZoom(target)
     }
 
-    /** Aplica el zoom pedido sin pasar nunca del mínimo ni del máximo que admite la cámara. */
+    /**
+     * Aplica el zoom pedido (1x..8x). Hasta el máximo de la cámara usa su zoom; el resto se
+     * completa con zoom digital: se amplía la vista previa y se recorta el centro al guardar.
+     */
     private fun applyZoom(target: Float) {
         val bound = camera ?: return
         val state = bound.cameraInfo.zoomState.value ?: return
-        val clamped = target.coerceIn(state.minZoomRatio, state.maxZoomRatio)
-        zoomRatio = clamped
-        bound.cameraControl.setZoomRatio(clamped)
-        updateZoomUi(state)
+        val total = target.coerceIn(1f, MAX_TOTAL_ZOOM)
+        requestedZoom = total
+        val cameraZoom = total.coerceIn(state.minZoomRatio, state.maxZoomRatio)
+        val digitalZoom = if (cameraZoom > 0f) maxOf(1f, total / cameraZoom) else 1f
+        bound.cameraControl.setZoomRatio(cameraZoom)
+        binding.previewView.scaleX = digitalZoom
+        binding.previewView.scaleY = digitalZoom
+        updateZoomUi()
     }
 
-    private fun updateZoomUi(state: ZoomState? = camera?.cameraInfo?.zoomState?.value) {
+    private fun updateZoomUi() {
         if (!::binding.isInitialized) return
-        val min = state?.minZoomRatio ?: 1f
-        val max = state?.maxZoomRatio ?: 1f
-        val current = state?.zoomRatio ?: zoomRatio
+        val current = requestedZoom
         val buttons = listOf(
             binding.zoom1x to ZOOM_LEVELS[0],
             binding.zoom2x to ZOOM_LEVELS[1],
-            binding.zoom4x to ZOOM_LEVELS[2]
+            binding.zoom4x to ZOOM_LEVELS[2],
+            binding.zoom8x to ZOOM_LEVELS[3]
         )
         for ((button, target) in buttons) {
-            // Si el teléfono no llega a esa distancia, el botón queda desactivado.
-            val supported = state != null && target >= min - 0.001f && target <= max + 0.001f
+            val supported = target <= MAX_TOTAL_ZOOM + 0.001f
             button.isEnabled = supported && !capturing
             button.alpha = when {
                 !supported -> 0.3f
@@ -370,6 +376,14 @@ class CameraActivity : AppCompatActivity() {
     private fun startBurst() {
         val capture = imageCapture ?: return
         if (capturing || !hasPermissions()) return
+
+        val zoomState = camera?.cameraInfo?.zoomState?.value
+        val cameraZoom = if (zoomState != null) {
+            requestedZoom.coerceIn(zoomState.minZoomRatio, zoomState.maxZoomRatio)
+        } else {
+            1f
+        }
+        pendingDigitalZoom = if (cameraZoom > 0f) maxOf(1f, requestedZoom / cameraZoom) else 1f
 
         capturing = true
         setCaptureControlsEnabled(false)
@@ -454,25 +468,34 @@ class CameraActivity : AppCompatActivity() {
             val best = SharpnessSelector.pickSharpest(files)
             timer.mark("seleccion")
 
+            val digitalZoom = pendingDigitalZoom.coerceAtLeast(1f)
             val takenAt = System.currentTimeMillis()
             val stamp = SimpleDateFormat("yyyyMMdd_HHmmss", Locale.US).format(Date(takenAt))
 
-            // 1) Guardar siempre la original, intacta y a resolución completa.
-            val originalName = "IMG_$stamp.jpg"
-            val saved = GallerySaver.saveJpeg(applicationContext, best, takenAt, originalName)
-            timer.mark("guardar_original")
-
-            // 2) Copia de la referencia para la vista previa y para el procesado.
+            // 1) Original: si hay zoom digital, se recorta el centro; si no, se guarda intacta.
             val previewFile = File(dir, PREVIEW_NAME)
-            if (best != previewFile) {
-                if (previewFile.exists()) previewFile.delete()
-                if (!best.renameTo(previewFile)) best.copyTo(previewFile, overwrite = true)
+            if (previewFile.exists()) previewFile.delete()
+            val originalSource: File
+            if (digitalZoom > 1.001f) {
+                val croppedOriginal = File(dir, "original_zoom.jpg")
+                if (!ImageCrop.centerCropToFile(best, croppedOriginal, digitalZoom)) {
+                    throw IllegalStateException("No se pudo aplicar el zoom a la original")
+                }
+                originalSource = croppedOriginal
+                croppedOriginal.copyTo(previewFile, overwrite = true)
+            } else {
+                originalSource = best
+                best.copyTo(previewFile, overwrite = true)
             }
             timer.mark("vista_previa")
 
-            // 3) Ráfaga ordenada: la referencia (el fotograma más nítido) primero.
+            val originalName = "IMG_$stamp.jpg"
+            val saved = GallerySaver.saveJpeg(applicationContext, originalSource, takenAt, originalName)
+            timer.mark("guardar_original")
+
+            // 2) Ráfaga ordenada: la referencia sin recortar primero; Rust aplica el zoom igual.
             val ordered = ArrayList<File>(files.size)
-            ordered.add(previewFile)
+            ordered.add(best)
             files.forEach { f -> if (f != best && f.exists()) ordered.add(f) }
 
             mainHandler.post {
@@ -496,15 +519,23 @@ class CameraActivity : AppCompatActivity() {
             var processingAttempts = 0
             var noiseBefore = 0.0
             var noiseAfter = 0.0
+            var aiMeanBefore = 0.0
+            var aiMeanAfter = 0.0
+            var aiMeanDiff = 0.0
+            var aiBlendWeight = 0.0
 
             try {
-                val enhancement = PhotoEnhancer.enhance(applicationContext, ordered, improvedFile)
+                val enhancement = PhotoEnhancer.enhance(applicationContext, ordered, improvedFile, digitalZoom)
                 timer.mark("mejora")
                 steps = enhancement.steps
                 processingMs = enhancement.totalMs
                 processingAttempts = enhancement.attempts
                 noiseBefore = enhancement.noiseBefore
                 noiseAfter = enhancement.noiseAfter
+                aiMeanBefore = enhancement.aiMeanBefore
+                aiMeanAfter = enhancement.aiMeanAfter
+                aiMeanDiff = enhancement.aiMeanDiff
+                aiBlendWeight = enhancement.aiBlendWeight
 
                 val enhanced = enhancement.output
                 if (enhancement.ok && enhanced != null && enhanced.exists() && enhanced.length() > 0L) {
@@ -541,14 +572,17 @@ class CameraActivity : AppCompatActivity() {
             // 6) Limpiar los fotogramas temporales (se conservan las copias de vista previa).
             files.forEach { f -> if (f != previewFile && f.exists()) f.delete() }
             if (best != previewFile && best.exists()) best.delete()
+            val zoomSource = File(dir, "original_zoom.jpg")
+            if (zoomSource.exists()) zoomSource.delete()
             timer.mark("limpieza")
 
             val totalMs = timer.totalMs()
             val framesCaptured = files.size
             timer.log(
                 "fotogramas=$framesCaptured original=${saved.fileName} " +
-                    "mejorada=${improvedDisplay ?: "ninguna"} estado=$improvedStatus " +
-                    "intentos=$processingAttempts ruido=${"%.2f".format(Locale.US, noiseBefore)}->${"%.2f".format(Locale.US, noiseAfter)}"
+                    "mejorada=${improvedDisplay ?: "ninguna"} estado=$improvedStatus zoom=${"%.2f".format(Locale.US, digitalZoom)} " +
+                    "intentos=$processingAttempts ruido=${"%.2f".format(Locale.US, noiseBefore)}->${"%.2f".format(Locale.US, noiseAfter)} " +
+                    "ia_luma=${"%.1f".format(Locale.US, aiMeanBefore)}->${"%.1f".format(Locale.US, aiMeanAfter)}"
             )
             prefs.saveLastResult(
                 uri = saved.uri.toString(),
@@ -565,7 +599,11 @@ class CameraActivity : AppCompatActivity() {
                 processingMs = processingMs,
                 processingAttempts = processingAttempts,
                 noiseBefore = noiseBefore,
-                noiseAfter = noiseAfter
+                noiseAfter = noiseAfter,
+                aiMeanBefore = aiMeanBefore,
+                aiMeanAfter = aiMeanAfter,
+                aiMeanDiff = aiMeanDiff,
+                aiBlendWeight = aiBlendWeight
             )
             mainHandler.post { if (!isDestroyed) onBurstSaved() }
         } catch (t: Throwable) {
@@ -593,6 +631,7 @@ class CameraActivity : AppCompatActivity() {
 
     private fun resetCaptureState() {
         capturing = false
+        pendingDigitalZoom = 1f
         if (::binding.isInitialized) {
             binding.statusText.isVisible = false
         }
@@ -630,6 +669,7 @@ class CameraActivity : AppCompatActivity() {
         const val BURST_DIR = "burst"
         const val PREVIEW_NAME = "ultima_original.jpg"
         const val IMPROVED_NAME = "ultima_mejorada.jpg"
-        val ZOOM_LEVELS = floatArrayOf(1f, 2f, 4f)
+        const val MAX_TOTAL_ZOOM = 8f
+        val ZOOM_LEVELS = floatArrayOf(1f, 2f, 4f, 8f)
     }
 }

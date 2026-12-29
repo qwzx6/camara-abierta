@@ -87,6 +87,17 @@ jobs:
             ls -lh "app/src/main/jniLibs/$abi/libnitid_core.so"
           done
 
+      - name: Configurar Python
+        uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+
+      - name: Verificar el modelo de IA local
+        run: |
+          set -euo pipefail
+          python -m pip install --quiet --disable-pip-version-check numpy pillow ai-edge-litert
+          python scripts/verify_ai_model.py
+
       - name: Decodificar el keystore de firma
         id: signing
         env:

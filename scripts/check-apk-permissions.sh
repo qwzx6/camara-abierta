@@ -59,5 +59,22 @@ for abi in arm64-v8a armeabi-v7a; do
 done
 echo "OK: el APK incluye libnitid_core.so para arm64-v8a y armeabi-v7a."
 
+echo "--- Modelo de IA local y runtime LiteRT ---"
+ASSETS="$(unzip -l "$APK" | awk '{print $4}' | grep -E '^assets/models/zerodce_512\.tflite$' || true)"
+echo "$ASSETS"
+if ! echo "$ASSETS" | grep -qx "assets/models/zerodce_512.tflite"; then
+  echo "ERROR: el APK no incluye el modelo de IA local assets/models/zerodce_512.tflite." >&2
+  exit 1
+fi
+AI_LIBS="$(unzip -l "$APK" | awk '{print $4}' | grep -E '^lib/[^/]+/libtensorflowlite_jni\.so$' || true)"
+echo "$AI_LIBS"
+for abi in arm64-v8a armeabi-v7a; do
+  if ! echo "$AI_LIBS" | grep -qx "lib/$abi/libtensorflowlite_jni.so"; then
+    echo "ERROR: el APK no incluye el runtime LiteRT para $abi." >&2
+    exit 1
+  fi
+done
+echo "OK: el APK incluye el modelo Zero-DCE y LiteRT para arm64-v8a y armeabi-v7a."
+
 echo "--- Resumen del paquete ---"
 "$AAPT2" dump badging "$APK" | grep -E "^(package|sdkVersion|targetSdkVersion|application-label|launchable-activity):" || true

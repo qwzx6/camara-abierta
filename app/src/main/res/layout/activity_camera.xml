@@ -104,6 +104,12 @@
                 style="@style/Widget.Nitid.ZoomButton"
                 android:contentDescription="@string/cd_zoom_4x"
                 android:text="@string/zoom_4x" />
+
+            <TextView
+                android:id="@+id/zoom8x"
+                style="@style/Widget.Nitid.ZoomButton"
+                android:contentDescription="@string/cd_zoom_8x"
+                android:text="@string/zoom_8x" />
         </LinearLayout>
 
         <LinearLayout

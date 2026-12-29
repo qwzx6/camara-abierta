@@ -36,7 +36,11 @@ class Prefs(context: Context) {
         processingMs: Long,
         processingAttempts: Int,
         noiseBefore: Double,
-        noiseAfter: Double
+        noiseAfter: Double,
+        aiMeanBefore: Double = 0.0,
+        aiMeanAfter: Double = 0.0,
+        aiMeanDiff: Double = 0.0,
+        aiBlendWeight: Double = 0.0
     ) {
         val stepsText = steps.joinToString(";") { "${it.key}=${it.ms}" }
         sp.edit()
@@ -55,6 +59,10 @@ class Prefs(context: Context) {
             .putInt(KEY_PROCESSING_ATTEMPTS, processingAttempts)
             .putFloat(KEY_NOISE_BEFORE, noiseBefore.toFloat())
             .putFloat(KEY_NOISE_AFTER, noiseAfter.toFloat())
+            .putFloat(KEY_AI_MEAN_BEFORE, aiMeanBefore.toFloat())
+            .putFloat(KEY_AI_MEAN_AFTER, aiMeanAfter.toFloat())
+            .putFloat(KEY_AI_MEAN_DIFF, aiMeanDiff.toFloat())
+            .putFloat(KEY_AI_BLEND_WEIGHT, aiBlendWeight.toFloat())
             .apply()
     }
 
@@ -75,6 +83,10 @@ class Prefs(context: Context) {
     val lastProcessingAttempts: Int get() = sp.getInt(KEY_PROCESSING_ATTEMPTS, 0)
     val lastNoiseBefore: Double get() = sp.getFloat(KEY_NOISE_BEFORE, 0f).toDouble()
     val lastNoiseAfter: Double get() = sp.getFloat(KEY_NOISE_AFTER, 0f).toDouble()
+    val lastAiMeanBefore: Double get() = sp.getFloat(KEY_AI_MEAN_BEFORE, 0f).toDouble()
+    val lastAiMeanAfter: Double get() = sp.getFloat(KEY_AI_MEAN_AFTER, 0f).toDouble()
+    val lastAiMeanDiff: Double get() = sp.getFloat(KEY_AI_MEAN_DIFF, 0f).toDouble()
+    val lastAiBlendWeight: Double get() = sp.getFloat(KEY_AI_BLEND_WEIGHT, 0f).toDouble()
 
     val lastProcessingOk: Boolean
         get() = lastProcessingStatus == STATUS_OK && !lastImprovedUri.isNullOrEmpty() &&
@@ -116,5 +128,9 @@ class Prefs(context: Context) {
         private const val KEY_PROCESSING_ATTEMPTS = "last_processing_attempts"
         private const val KEY_NOISE_BEFORE = "last_noise_before"
         private const val KEY_NOISE_AFTER = "last_noise_after"
+        private const val KEY_AI_MEAN_BEFORE = "last_ai_mean_before"
+        private const val KEY_AI_MEAN_AFTER = "last_ai_mean_after"
+        private const val KEY_AI_MEAN_DIFF = "last_ai_mean_diff"
+        private const val KEY_AI_BLEND_WEIGHT = "last_ai_blend_weight"
     }
 }

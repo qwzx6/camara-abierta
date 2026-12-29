@@ -45,7 +45,7 @@ object DeviceProfile {
      * El procesado en Rust reduce la resolución de trabajo con escalado DCT (1, 1/2, 1/4 u 1/8)
      * y, si aun así hace falta memoria, [PhotoEnhancer] reintenta con menos resolución o menos
      * fotogramas. En teléfonos de 2 GB se procesa a unos 3 MP; en equipos con más memoria,
-     * hasta los 12 MP completos.
+     * hasta unos 5 MP (lado mayor 2560), que es también el límite de la IA local.
      */
     fun processingMaxDimension(context: Context): Int {
         val am = context.getSystemService(Context.ACTIVITY_SERVICE) as? ActivityManager ?: return 2048
@@ -57,7 +57,7 @@ object DeviceProfile {
         var maxDim = when {
             totalGb <= 2.3 -> 2048
             totalGb <= 3.3 -> 2560
-            else -> 4096
+            else -> 2560
         }
         if (am.isLowRamDevice && maxDim > 2048) maxDim = 2048
         if (freeMb < 500L) maxDim = minOf(maxDim, 1600)

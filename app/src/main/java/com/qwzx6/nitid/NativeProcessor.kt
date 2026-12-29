@@ -75,7 +75,8 @@ object NativeProcessor {
         frames: List<File>,
         output: File,
         maxDim: Int,
-        quality: Int = 92
+        quality: Int = 92,
+        zoom: Float = 1f
     ): Outcome {
         if (frames.isEmpty()) {
             return Outcome(ok = false, errorCode = "entrada", errorMessage = "La ráfaga está vacía.")
@@ -91,7 +92,7 @@ object NativeProcessor {
             nativeProcessBurst(
                 frames.map { it.absolutePath }.toTypedArray(),
                 output.absolutePath,
-                "max_dim=$maxDim;quality=$quality"
+                "max_dim=$maxDim;quality=$quality;zoom=$zoom"
             )
         } catch (t: Throwable) {
             Log.e(LOG_TAG, "Fallo al llamar al procesado nativo", t)

@@ -16,8 +16,8 @@ android {
         applicationId = "com.qwzx6.nitid"
         minSdk = 26
         targetSdk = 35
-        versionCode = 2
-        versionName = "0.2.0"
+        versionCode = 3
+        versionName = "0.3.0"
 
         ndk {
             // Solo las dos arquitecturas para las que se compila libnitid_core.so.
@@ -57,6 +57,11 @@ android {
         buildConfig = true
     }
 
+    androidResources {
+        // El modelo de IA se lee del APK sin comprimir para cargarlo rápido con LiteRT.
+        noCompress += "tflite"
+    }
+
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
@@ -82,4 +87,7 @@ dependencies {
 
     // Lectura de la orientación EXIF para mostrar original y mejorada en la misma posición.
     implementation("androidx.exifinterface:exifinterface:1.3.7")
+
+    // LiteRT (antes TensorFlow Lite): inferencia local del modelo Zero-DCE, sin red.
+    implementation("com.google.ai.edge.litert:litert:1.4.2")
 }

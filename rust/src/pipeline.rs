@@ -62,6 +62,8 @@ pub struct Options {
     pub max_dim: u32,
     /// Calidad del JPEG de salida (60..=98).
     pub quality: u8,
+    /// Zoom digital (recorte central) que se aplica tras decodificar (1.0..=8.0).
+    pub zoom: f32,
 }
 
 impl Default for Options {
@@ -69,6 +71,7 @@ impl Default for Options {
         Options {
             max_dim: DEFAULT_MAX_DIM,
             quality: DEFAULT_QUALITY,
+            zoom: 1.0,
         }
     }
 }
@@ -84,6 +87,12 @@ pub fn parse_options(text: &str) -> Options {
         } else if let Some(value) = part.strip_prefix("quality=") {
             if let Ok(q) = value.trim().parse::<u8>() {
                 options.quality = q.clamp(60, 98);
+            }
+        } else if let Some(value) = part.strip_prefix("zoom=") {
+            if let Ok(z) = value.trim().parse::<f32>() {
+                if z.is_finite() {
+                    options.zoom = z.clamp(1.0, 8.0);
+                }
             }
         }
     }
@@ -259,7 +268,13 @@ fn div_ceil(a: u32, b: u32) -> u32 {
 /// Decodifica un JPEG aplicando una reducción DCT (`factor` = 1, 2, 4 u 8) y, si
 /// aún así supera `max_dim`, un reescalado bilineal final. Conserva el EXIF de
 /// la referencia (incluida la orientación) para incrustarlo en la salida.
-fn decode_at(path: &Path, factor: u32, max_dim: u32, want_exif: bool) -> Result<Decoded, PipelineError> {
+fn decode_at(
+    path: &Path,
+    factor: u32,
+    max_dim: u32,
+    want_exif: bool,
+    zoom: f32,
+) -> Result<Decoded, PipelineError> {
     let mut decoder = open_decoder(path)?;
     decoder
         .read_info()
@@ -337,6 +352,7 @@ fn decode_at(path: &Path, factor: u32, max_dim: u32, want_exif: bool) -> Result<
     } else {
         (rgb, w, h)
     };
+    let (rgb, width, height) = crop_center(rgb, width, height, zoom)?;
 
     Ok(Decoded {
         frame: Frame {
@@ -346,6 +362,32 @@ fn decode_at(path: &Path, factor: u32, max_dim: u32, want_exif: bool) -> Result<
         },
         exif,
     })
+}
+
+/// Recorte central para el zoom digital que supera el máximo de la cámara.
+fn crop_center(
+    rgb: Vec<u8>,
+    w: usize,
+    h: usize,
+    zoom: f32,
+) -> Result<(Vec<u8>, usize, usize), PipelineError> {
+    if zoom <= 1.001 || w < 16 || h < 16 {
+        return Ok((rgb, w, h));
+    }
+    let cw = ((w as f32 / zoom).round() as usize).clamp(16, w);
+    let ch = ((h as f32 / zoom).round() as usize).clamp(16, h);
+    if cw == w && ch == h {
+        return Ok((rgb, w, h));
+    }
+    let left = (w - cw) / 2;
+    let top = (h - ch) / 2;
+    let mut out = try_alloc_u8(cw * ch * 3)?;
+    out.par_chunks_mut(cw * 3).enumerate().for_each(|(y, row)| {
+        let sy = top + y;
+        let start = (sy * w + left) * 3;
+        row.copy_from_slice(&rgb[start..start + cw * 3]);
+    });
+    Ok((out, cw, ch))
 }
 
 /// Reescalado bilineal cuando la reducción DCT (1/8) no basta para llegar a `max_dim`.
@@ -787,7 +829,7 @@ fn process_burst_inner(frames: &[String], output: &Path, options_text: &str) -> 
 
     // 2) Decodificar la referencia.
     let t = Instant::now();
-    let decoded_ref = decode_at(ref_path, factor, options.max_dim, true)?;
+    let decoded_ref = decode_at(ref_path, factor, options.max_dim, true, options.zoom)?;
     let Decoded {
         frame:
             Frame {
@@ -827,7 +869,7 @@ fn process_burst_inner(frames: &[String], output: &Path, options_text: &str) -> 
 
     for path in frames.iter().skip(1) {
         let t = Instant::now();
-        let decoded = match decode_at(Path::new(path), factor, options.max_dim, false) {
+        let decoded = match decode_at(Path::new(path), factor, options.max_dim, false, options.zoom) {
             Ok(d) => d,
             Err(_) => {
                 // Un fotograma corrupto no tira la ráfaga: se descarta y se sigue.
@@ -1034,15 +1076,20 @@ mod tests {
 
     #[test]
     fn options_are_parsed_and_clamped() {
-        let o = parse_options("max_dim=2048;quality=92");
+        let o = parse_options("max_dim=2048;quality=92;zoom=2.5");
         assert_eq!(o.max_dim, 2048);
         assert_eq!(o.quality, 92);
-        let o = parse_options("max_dim=10;quality=200");
+        assert!((o.zoom - 2.5).abs() < 1e-6);
+        let o = parse_options("max_dim=10;quality=200;zoom=99");
         assert_eq!(o.max_dim, 256);
         assert_eq!(o.quality, 98);
+        assert_eq!(o.zoom, 8.0);
+        let o = parse_options("zoom=0.2");
+        assert_eq!(o.zoom, 1.0);
         let o = parse_options("");
         assert_eq!(o.max_dim, DEFAULT_MAX_DIM);
         assert_eq!(o.quality, DEFAULT_QUALITY);
+        assert_eq!(o.zoom, 1.0);
     }
 
     #[test]
@@ -1149,6 +1196,28 @@ mod tests {
         assert_eq!(err3.code, "decodificar");
         assert!(!output3.exists());
 
+        let _ = fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn zoom_crops_center_and_changes_output_size() {
+        let dir = temp_dir("nitid-prueba-zoom");
+        let (w, h) = (480usize, 360usize);
+        let a = dir.join("frame_0.jpg");
+        let b = dir.join("frame_1.jpg");
+        make_noisy_jpeg(&a, w, h, 0.0, 0.0, 8.0, 101);
+        make_noisy_jpeg(&b, w, h, 1.0, -0.5, 8.0, 202);
+        let frames = vec![
+            a.to_string_lossy().to_string(),
+            b.to_string_lossy().to_string(),
+        ];
+        let output = dir.join("zoom.jpg");
+        let report = process_burst(&frames, &output, "max_dim=2048;quality=92;zoom=2.0")
+            .expect("el procesado con zoom debe terminar bien");
+        assert_eq!((report.width, report.height), ((w / 2) as u32, (h / 2) as u32));
+        let (_, ow, oh) = decode_rgb_file(&output);
+        assert_eq!((ow, oh), (w / 2, h / 2));
+        assert_eq!(report.output_bytes, fs::metadata(&output).unwrap().len());
         let _ = fs::remove_dir_all(&dir);
     }
 

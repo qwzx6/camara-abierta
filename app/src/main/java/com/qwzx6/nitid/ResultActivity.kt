@@ -212,6 +212,21 @@ class ResultActivity : AppCompatActivity() {
         } else {
             binding.timingNoise.isVisible = false
         }
+
+        val aiBefore = prefs.lastAiMeanBefore
+        val aiAfter = prefs.lastAiMeanAfter
+        val aiDiff = prefs.lastAiMeanDiff
+        if (aiBefore > 0.0 && aiAfter > 0.0) {
+            binding.timingAi.isVisible = true
+            binding.timingAi.text = getString(
+                R.string.result_timing_ai,
+                String.format(Locale.getDefault(), "%.1f", aiBefore),
+                String.format(Locale.getDefault(), "%.1f", aiAfter),
+                String.format(Locale.getDefault(), "%.1f", aiDiff)
+            )
+        } else {
+            binding.timingAi.isVisible = false
+        }
     }
 
     private fun stepLabel(key: String): String = when (key) {
@@ -222,6 +237,7 @@ class ResultActivity : AppCompatActivity() {
         "local_contrast" -> getString(R.string.result_step_local_contrast)
         "sharpen" -> getString(R.string.result_step_sharpen)
         "encode" -> getString(R.string.result_step_encode)
+        "ia" -> getString(R.string.result_step_ai)
         else -> key
     }
 
